@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Homework Town</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/react@18/umd/react.development.js"></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/animate.css/4.1.1/animate.min.css" rel="stylesheet">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Fredoka+One&family=Quicksand:wght@400;700&display=swap');
+        body { font-family: 'Quicksand', sans-serif; background-color: #e0f2fe; }
+        h1, h2, h3 { font-family: 'Fredoka One', cursive; }
+        .town-bg { background: linear-gradient(to bottom, #87CEEB 0%, #90EE90 100%); min-height: 100vh; }
+        .building-card { transition: transform 0.2s; cursor: pointer; }
+        .building-card:hover { transform: scale(1.05); }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect } = React;
+
+        const App = () => {
+            // --- STATE ---
+            const [view, setView] = useState('town'); // town, job-board, tasks, shop, parent, payday
+            const [coins, setCoins] = useState(100);
+            const [activeJob, setActiveJob] = useState(null);
+            const [pendingPaycheck, setPendingPaycheck] = useState([]);
+            
+            // Homework Tasks
+            const [tasks, setTasks] = useState([
+                { id: 1, name: "Math Worksheet", reward: 20, time: 15, status: 'pending' },
+                { id: 2, name: "Reading 15 Mins", reward: 15, time: 15, status: 'pending' }
+            ]);
+
+            // Parent-Led Behavior Tasks
+            const [behaviors, setBehaviors] = useState([
+                { id: 'b1', name: "Ate all my food", reward: 10, completed: false },
+                { id: 'b2', name: "Cleaned my room", reward: 15, completed: false },
+                { id: 'b3', name: "Brushed my teeth", reward: 5, completed: false }
+            ]);
+
+            const [inventory, setInventory] = useState(["Basic Bed"]);
+
+            // --- LOGIC ---
+            const completeTask = (taskId) => {
+                const task = tasks.find(t => t.id === taskId);
+                setTasks(tasks.map(t => t.id === taskId ? {...t, status: 'completed'} : t));
+                setPendingPaycheck([...pendingPaycheck, { name: task.name, amount: task.reward }]);
+                setView('town');
+            };
+
+            const toggleBehavior = (id) => {
+                setBehaviors(behaviors.map(b => {
+                    if (b.id === id) {
+                        const newStatus = !b.completed;
+                        if (newStatus) {
+                            setPendingPaycheck([...pendingPaycheck, { name: b.name, amount: b.reward }]);
+                        } else {
+                            setPendingPaycheck(pendingPaycheck.filter(p => p.name !== b.name));
+                        }
+                        return { ...b, completed: newStatus };
+                    }
+                    return b;
+                }));
+            };
+
+            const collectPaycheck = () => {
+                const total = pendingPaycheck.reduce((sum, item) => sum + item.amount, 0);
+                setCoins(coins + total);
+                setPendingPaycheck([]);
+                // Reset tasks for tomorrow
+                setTasks(tasks.map(t => ({...t, status: 'pending'})));
+                setBehaviors(behaviors.map(b => ({...b, completed: false})));
+                setView('town');
+            };
+
+            // --- COMPONENTS ---
+
+            const Header = () => (
+                <div className="flex justify-between items-center p-4 bg-white shadow-md">
+                    <div className="flex items-center gap-2">
+                        <span className="text-2xl">👤</span>
+                        <div>
+                            <p className="text-xs text-gray-500 uppercase font-bold">Citizen</p>
+                            <p className="font-bold text-blue-600 uppercase text-sm">{activeJob || "Unemployed"}</p>
+                        </div>
+                    </div>
+                    <div className="bg-yellow-100 px-4 py-2 rounded-full border-2 border-yellow-400 flex items-center gap-2">
+                        <span className="text-xl">🪙</span>
+                        <span className="text-xl font-black text-yellow-700">{coins}</span>
+                    </div>
+                    <button onClick={() => setView('parent')} className="text-gray-400 text-xs">Parent Dashboard</button>
+                </div>
+            );
+
+            const TownMap = () => (
+                <div className="p-6 grid grid-cols-2 gap-6 max-w-md mx-auto">
+                    <div onClick={() => setView('job-board')} className="building-card bg-orange-100 p-6 rounded-2xl border-b-8 border-orange-300 text-center">
+                        <div className="text-4xl mb-2">💼</div>
+                        <h3 className="text-orange-800">JOB BOARD</h3>
+                    </div>
+                    <div onClick={() => setView('shop')} className="building-card bg-purple-100 p-6 rounded-2xl border-b-8 border-purple-300 text-center">
+                        <div className="text-4xl mb-2">🏪</div>
+                        <h3 className="text-purple-800">SHOP</h3>
+                    </div>
+                    <div onClick={() => setView('tasks')} className="building-card bg-blue-100 p-6 rounded-2xl border-b-8 border-blue-300 text-center">
+                        <div className="text-4xl mb-2">🏫</div>
+                        <h3 className="text-blue-800">SCHOOL</h3>
+                    </div>
+                    <div onClick={() => setView('payday')} className="building-card bg-green-100 p-6 rounded-2xl border-b-8 border-green-300 text-center">
+                        <div className="text-4xl mb-2">🏦</div>
+                        <h3 className="text-green-800">BANK</h3>
+                        {pendingPaycheck.length > 0 && <span className="bg-red-500 text-white text-xs px-2 py-1 rounded-full absolute -top-2 -right-2 animate-bounce">!</span>}
+                    </div>
+                </div>
+            );
+
+            const JobBoard = () => (
+                <div className="p-6 animate__animated animate__fadeIn">
+                    <button onClick={() => setView('town')} className="mb-4 text-blue-600 underline">← Back to Town</button>
+                    <h2 className="text-2xl mb-6 text-center">Pick Today's Job</h2>
+                    {['Explorer', 'Scientist', 'Chef', 'Teacher', 'Farmer'].map(job => (
+                        <div key={job} onClick={() => {setActiveJob(job); setView('town')}} 
+                             className="bg-white p-4 mb-3 rounded-xl shadow border-2 border-transparent hover:border-blue-500 cursor-pointer flex justify-between">
+                            <span className="font-bold">{job}</span>
+                            <span>{job === 'Explorer' ? '🧭' : job === 'Scientist' ? '🧪' : job === 'Chef' ? '🍳' : job === 'Teacher' ? '📚' : '🧑‍🌾'}</span>
+                        </div>
+                    ))}
+                </div>
+            );
+
+            const TaskView = () => (
+                <div className="p-6 animate__animated animate__fadeIn">
+                    <button onClick={() => setView('town')} className="mb-4 text-blue-600 underline">← Back to Town</button>
+                    <h2 className="text-2xl mb-6 text-center">{activeJob || "School"} Missions</h2>
+                    {tasks.map(task => (
+                        <div key={task.id} className={`p-4 mb-4 rounded-xl flex justify-between items-center ${task.status === 'completed' ? 'bg-gray-200' : 'bg-white shadow'}`}>
+                            <div>
+                                <p className="font-bold">{activeJob === 'Explorer' ? `🧭 Mission: ${task.name}` : task.name}</p>
+                                <p className="text-sm text-gray-500">{task.time} Minutes • {task.reward} Coins</p>
+                            </div>
+                            {task.status === 'completed' ? 
+                                <span className="text-green-500 font-bold">DONE ✅</span> :
+                                <button onClick={() => completeTask(task.id)} className="bg-blue-500 text-white px-4 py-2 rounded-lg font-bold shadow-md">START</button>
+                            }
+                        </div>
+                    ))}
+                </div>
+            );
+
+            const ParentDashboard = () => (
+                <div className="p-6 bg-slate-800 min-h-screen text-white animate__animated animate__slideInUp">
+                    <div className="flex justify-between items-center mb-6">
+                        <h2 className="text-2xl">Parent Dashboard</h2>
+                        <button onClick={() => setView('town')} className="bg-red-500 px-3 py-1 rounded">Close</button>
+                    </div>
+                    
+                    <div className="mb-8">
+                        <h3 className="text-yellow-400 mb-4 uppercase text-sm">Behavior Verification</h3>
+                        {behaviors.map(b => (
+                            <div key={b.id} className="flex justify-between items-center bg-slate-700 p-4 rounded-lg mb-2">
+                                <span>{b.name}</span>
+                                <button onClick={() => toggleBehavior(b.id)} 
+                                        className={`px-4 py-2 rounded font-bold ${b.completed ? 'bg-green-500' : 'bg-slate-500'}`}>
+                                    {b.completed ? "Done +"+b.reward : "Not Done"}
+                                </button>
+                            </div>
+                        ))}
+                    </div>
+
+                    <div>
+                        <h3 className="text-blue-400 mb-4 uppercase text-sm">Active Inventory</h3>
+                        <div className="flex gap-2 flex-wrap">
+                            {inventory.map(item => <span key={item} className="bg-slate-600 px-2 py-1 rounded text-xs">{item}</span>)}
+                        </div>
+                    </div>
+                </div>
+            );
+
+            const PaydayCeremony = () => {
+                const total = pendingPaycheck.reduce((sum, item) => sum + item.amount, 0);
+                return (
+                    <div className="p-6 flex flex-col items-center justify-center min-h-[80vh] animate__animated animate__zoomIn">
+                        <div className="bg-white p-8 rounded-3xl shadow-2xl border-4 border-yellow-400 w-full max-w-sm">
+                            <h2 className="text-3xl text-center text-yellow-600 mb-6 font-black uppercase">Official Paycheck</h2>
+                            <div className="space-y-3 mb-8">
+                                {pendingPaycheck.map((item, i) => (
+                                    <div key={i} className="flex justify-between border-b pb-2">
+                                        <span className="text-gray-600 italic">{item.name}</span>
+                                        <span className="font-bold text-green-600">+{item.amount}</span>
+                                    </div>
+                                ))}
+                                {pendingPaycheck.length === 0 && <p className="text-center text-gray-400">No earnings yet today!</p>}
+                            </div>
+                            <div className="text-center mb-8">
+                                <p className="text-gray-400 text-xs uppercase font-bold tracking-widest">Total Earned</p>
+                                <p className="text-5xl font-black text-yellow-500">{total} 🪙</p>
+                            </div>
+                            <button 
+                                onClick={collectPaycheck}
+                                disabled={total === 0}
+                                className={`w-full py-4 rounded-2xl font-black text-xl shadow-lg transform transition active:scale-95 ${total === 0 ? 'bg-gray-300 cursor-not-allowed' : 'bg-green-500 text-white hover:bg-green-600'}`}>
+                                DEPOSIT COINS
+                            </button>
+                            <button onClick={() => setView('town')} className="w-full mt-4 text-gray-400 text-sm">Maybe later</button>
+                        </div>
+                    </div>
+                );
+            };
+
+            const Shop = () => (
+                <div className="p-6 animate__animated animate__fadeIn">
+                    <button onClick={() => setView('town')} className="mb-4 text-blue-600 underline">← Back to Town</button>
+                    <h2 className="text-2xl mb-6 text-center">The Town Shop</h2>
+                    <div className="grid grid-cols-2 gap-4">
+                        {[
+                            { name: "Pet Dragon", price: 200, icon: "🐲" },
+                            { name: "Race Car Bed", price: 150, icon: "🏎️" },
+                            { name: "Robot Toy", price: 50, icon: "🤖" },
+                            { name: "Garden Statue", price: 75, icon: "🗽" }
+                        ].map(item => (
+                            <div key={item.name} className="bg-white p-4 rounded-xl shadow-lg text-center flex flex-col items-center">
+                                <span className="text-4xl mb-2">{item.icon}</span>
+                                <p className="font-bold text-sm">{item.name}</p>
+                                <button 
+                                    onClick={() => {
+                                        if(coins >= item.price) {
+                                            setCoins(coins - item.price);
+                                            setInventory([...inventory, item.name]);
+                                            alert(`Bought ${item.name}!`);
+                                        } else {
+                                            alert("Not enough coins!");
+                                        }
+                                    }}
+                                    className="mt-2 bg-purple-600 text-white text-xs px-3 py-1 rounded-full">
+                                    🪙 {item.price}
+                                </button>
+                            </div>
+                        ))}
+                    </div>
+                </div>
+            );
+
+            // --- RENDER ---
+            return (
+                <div className="town-bg max-w-lg mx-auto shadow-2xl overflow-hidden min-h-screen">
+                    {view !== 'parent' && <Header />}
+                    
+                    {view === 'town' && <TownMap />}
+                    {view === 'job-board' && <JobBoard />}
+                    {view === 'tasks' && <TaskView />}
+                    {view === 'shop' && <Shop />}
+                    {view === 'parent' && <ParentDashboard />}
+                    {view === 'payday' && <PaydayCeremony />}
+                    
+                    {/* Footnote for UI */}
+                    {view === 'town' && (
+                        <div className="text-center mt-10 opacity-50 text-xs">
+                            Current Inventory: {inventory.join(", ")}
+                        </div>
+                    )}
+                </div>
+            );
+        };
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
